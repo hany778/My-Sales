@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>محاسب المبيعات المحترف</title>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --success: #2ec4b6;
+            --danger: #e71d36;
+            --warning: #ff9f1c;
+            --dark: #011627;
+            --light: #fdfffc;
+        }
+        body { 
+            font-family: 'Segoe UI', Roboto, sans-serif; 
+            background: #f0f2f5; 
+            margin: 0; 
+            padding: 10px; 
+            color: var(--dark);
+        }
+        .container { 
+            max-width: 450px; 
+            margin: auto; 
+            background: white; 
+            border-radius: 25px; 
+            overflow: hidden; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .header { 
+            background: var(--primary); 
+            color: white; 
+            padding: 25px 20px; 
+            text-align: center;
+        }
+        .main-form { padding: 20px; }
+        .input-box { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; color: #555; }
+        input, select { 
+            width: 100%; padding: 12px; border: 2px solid #edf2f7; 
+            border-radius: 12px; box-sizing: border-box; font-size: 16px; transition: 0.3s;
+        }
+        input:focus { border-color: var(--primary); outline: none; }
+        .btn-add { 
+            width: 100%; padding: 15px; background: var(--primary); 
+            color: white; border: none; border-radius: 12px; 
+            font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(67, 97, 238, 0.3);
+        }
+        .list-section { padding: 0 20px 20px; }
+        .card { 
+            background: #fff; border: 1px solid #f0f0f0; padding: 15px; 
+            border-radius: 15px; margin-bottom: 12px; display: flex; 
+            justify-content: space-between; align-items: center;
+            border-right: 6px solid var(--primary);
+        }
+        .card-info b { display: block; font-size: 16px; margin-bottom: 3px; }
+        .card-info small { color: #888; font-size: 12px; }
+        .badge { 
+            padding: 6px 12px; border-radius: 8px; font-size: 12px; 
+            font-weight: bold; border: none; cursor: pointer;
+        }
+        .paid { background: #d1fae5; color: #065f46; }
+        .unpaid { background: #fee2e2; color: #991b1b; }
+        .footer-total { 
+            background: var(--dark); color: white; padding: 20px; 
+            display: flex; justify-content: space-around; text-align: center;
+        }
+        .total-item span { display: block; font-size: 18px; font-weight: bold; }
+        .total-item small { font-size: 11px; opacity: 0.7; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2 style="margin:0">دفتر الحسابات 📱</h2>
+    </div>
+
+    <div class="main-form">
+        <div class="input-box">
+            <label>بيان العملية</label>
+            <input type="text" id="desc" placeholder="مثلاً: شحن باقة 200">
+        </div>
+        <div style="display:flex; gap:10px">
+            <div style="flex:1">
+                <label>المبلغ</label>
+                <input type="number" id="price" placeholder="0.00">
+            </div>
+            <div style="flex:1">
+                <label>الحالة</label>
+                <select id="status">
+                    <option value="paid">مدفوع ✅</option>
+                    <option value="unpaid">دين ❌</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn-add" onclick="save()">إضافة للسجل</button>
+    </div>
+
+    <div class="list-section" id="list"></div>
+
+    <div class="footer-total">
+        <div class="total-item">
+            <small>كاش (مدفوع)</small>
+            <span id="sumPaid" style="color: var(--success)">0</span>
+        </div>
+        <div style="width:1px; background:rgba(255,255,255,0.1)"></div>
+        <div class="total-item">
+            <small>ديون (مطلوب)</small>
+            <span id="sumUnpaid" style="color: var(--warning)">0</span>
+        </div>
+    </div>
+</div>
+
+<button onclick="localStorage.clear(); location.reload();" style="display:block; margin:20px auto; background:none; border:none; color:#888; text-decoration:underline; font-size:12px">تصفير كافة البيانات 🗑️</button>
+
+<script>
+    function save() {
+        const desc = document.getElementById('desc').value;
+        const price = parseFloat(document.getElementById('price').value);
+        const status = document.getElementById('status').value;
+
+        if(!desc || !price) return alert("البيانات ناقصة!");
+
+        const db = JSON.parse(localStorage.getItem('v3_sales') || "[]");
+        db.push({ id: Date.now(), desc, price, status, time: new Date().toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'}) });
+        localStorage.setItem('v3_sales', JSON.stringify(db));
+        
+        document.getElementById('desc').value = "";
+        document.getElementById('price').value = "";
+        show();
+    }
+
+    function toggle(id) {
+        let db = JSON.parse(localStorage.getItem('v3_sales'));
+        db = db.map(i => { if(i.id === id) i.status = (i.status === 'paid' ? 'unpaid' : 'paid'); return i; });
+        localStorage.setItem('v3_sales', JSON.stringify(db));
+        show();
+    }
+
+    function show() {
+        const db = JSON.parse(localStorage.getItem('v3_sales') || "[]");
+        const list = document.getElementById('list');
+        let p = 0, u = 0;
+        list.innerHTML = "";
+
+        [...db].reverse().forEach(i => {
+            if(i.status === 'paid') p += i.price; else u += i.price;
+            list.innerHTML += `
+                <div class="card" style="border-right-color: ${i.status === 'paid' ? '#2ec4b6' : '#e71d36'}">
+                    <div class="card-info">
+                        <b>${i.desc}</b>
+                        <small>${i.time} | ${i.price} ج.م</small>
+                    </div>
+                    <button onclick="toggle(${i.id})" class="badge ${i.status}">
+                        ${i.status === 'paid' ? 'مدفوع' : 'دين'}
+                    </button>
+                </div>`;
+        });
+        document.getElementById('sumPaid').innerText = p.toLocaleString();
+        document.getElementById('sumUnpaid').innerText = u.toLocaleString();
+    }
+    show();
+</script>
+
+</body>
+</html>
